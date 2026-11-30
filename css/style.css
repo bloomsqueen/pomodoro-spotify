@@ -536,8 +536,11 @@ footer p {
 
 .about {
   position: relative;
-  max-width: 34rem;
-  margin: 2.25rem auto 0;
+  /* Plus large que la fenêtre quand l'écran le permet (jusqu'à 52 rem), centré sur la page, et le texte grandit
+     un peu avec la fenêtre. Sur téléphone, il garde la largeur de la fenêtre. */
+  width: min(calc(100vw - 3rem), 52rem);
+  margin: 2.25rem 0 0 50%;
+  transform: translateX(-50%);
   padding: 0 3.3rem;
   text-align: center;
   font-family: Georgia, "Times New Roman", Times, serif;
@@ -557,16 +560,17 @@ footer p {
   text-shadow: 2px 2px 0 var(--shadow); /* l'ombre rose du titre de la page, en clair seulement */
   font-family: inherit;
   font-style: italic;
-  font-size: clamp(1.15rem, 5vw, 1.6rem);
+  font-size: clamp(1.15rem, 0.9rem + 1.6vw, 2rem);
   line-height: 1.3;
   text-wrap: balance; /* évite une paillette seule sur la dernière ligne */
 }
 
 .about p {
   margin: 0 0 0.7rem;
-  font-size: 1.05rem;
+  font-size: clamp(1.05rem, 0.9rem + 0.5vw, 1.4rem);
   font-weight: 700;
   line-height: 1.55;
+  text-wrap: pretty; /* évite un mot tout seul sur la dernière ligne */
 }
 
 @media (prefers-color-scheme: dark) {
