@@ -133,8 +133,8 @@ Trois niveaux, du plus simple au plus complexe (voir la section 7 pour l'évalua
 - **Complexité :** moyenne. **Pas de décision prise.**
 
 ### F13. Explication simple de ce qu'est un pomodoro
-- **Statut : codée le 30 novembre 2026**, avec les choix du propriétaire : public = personnes qui ne connaissent pas la méthode ; définition courte + une phrase sur l'appli (option B) ; section avec titre sous le timer, **sans cadre**, texte rose vif, en italique à empattements (Georgia, rien à télécharger), papillons (SVG plats) et paillettes (mêmes caractères flottants que le décor) qui se coupent avec le bouton « Animations ».
-- **Lisibilité (mesurée) :** en sombre, rose clair #ffa6d8 sans ombre, contraste de 7:1 environ sur le violet du ciel. En clair, le rose est entouré d'un fin contour très foncé (rose / contour : 7,7:1), mais le texte ne mesure que 1,5:1 contre le ciel : c'est le contour qui le rend lisible. C'est une exception assumée à la règle « texte sur fond uni » (voir `CLAUDE.md`). Si la lecture est pénible à l'usage, l'option de repli est un fond uni très discret derrière le texte.
+- **Statut : codée le 30 novembre 2026**, avec les choix du propriétaire : public = personnes qui ne connaissent pas la méthode ; définition courte + une phrase sur l'appli (option B) ; section avec titre sous le timer, **sans cadre**, en italique à empattements (Georgia, rien à télécharger), papillons (SVG plats) et paillettes (mêmes caractères flottants que le décor) qui se coupent avec le bouton « Animations ».
+- **Lisibilité (mesurée) :** le rose vif en clair a été essayé puis **abandonné** (illisible sur le ciel, 1,5:1). En clair, le texte est maintenant en violet très foncé, comme le titre de la page (11,6:1), avec l'ombre rose sur le titre de la section seulement ; en sombre, rose clair #ffa6d8 sans ombre (7,1:1 au pire). Toujours une exception à la règle « texte sur fond uni » (voir `CLAUDE.md`), mais qui respecte le contraste de 7:1.
 - **Complexité :** faible. **À essayer en vrai** (surtout la lisibilité en clair, sur téléphone).
 
 ### F14. Formules toutes faites (25/5, 45/15, 50/10)
