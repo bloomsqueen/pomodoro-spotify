@@ -14,12 +14,13 @@ Le propriétaire du dépôt construit sa **première application** et découvre 
 
 ## Périmètre (voir README)
 - MVP : connexion Spotify, timer de 45 minutes, pause de Spotify à la fin.
-- Hors périmètre : timer personnalisable, autres outils musicaux.
+- Hors périmètre : durées libres (les formules toutes faites sont livrées), autres outils musicaux.
 
 ## Décisions prises
 - Type d'application : **appli web sans backend**.
-- Déroulé (décisions D1, D2, D5, D6, D7 du propriétaire, 15 octobre 2026) : un cycle de **45 minutes de travail puis 15 minutes de pause**, sans réglage. La musique démarre avec le travail et se coupe à la pause (D5-A) ; elle repart seule à la fin de la pause (D6-A) ; le cycle continue jusqu'à « Arrêter » (D7-A). Avant chaque commande, l'appli lit l'état de Spotify (D1-A) : pas de « play » si ça joue déjà, pas de « pause » si c'est déjà en pause ; un refus 403 « Restriction violated » est traité comme « déjà dans l'état demandé ». Titre de l'onglet « 12:34 · Travail » et carillon à chaque fin de phase, pas de notification du navigateur (D2-A).
+- Déroulé (décisions D1, D2, D5, D6, D7 du propriétaire, 15 octobre 2026) : un cycle de **travail puis pause** (formule toute faite au choix : 25/5, **45/15 par défaut** ou 50/10, jamais de durées libres ; chaque session garde les durées de son cycle). La musique démarre avec le travail et se coupe à la pause (D5-A) ; elle repart seule à la fin de la pause (D6-A) ; le cycle continue jusqu'à « Arrêter » (D7-A). Avant chaque commande, l'appli lit l'état de Spotify (D1-A) : pas de « play » si ça joue déjà, pas de « pause » si c'est déjà en pause ; un refus 403 « Restriction violated » est traité comme « déjà dans l'état demandé ». Titre de l'onglet « 12:34 · Travail » et carillon à chaque fin de phase, pas de notification du navigateur (D2-A).
 - Onglet endormi : si une phase est finie quand la page revient, la suite est traitée tout de suite avec un message honnête (« ta pause a peut-être duré plus longtemps que prévu »). Si la pause a fini il y a plus de 15 minutes, la musique n'est PAS relancée toute seule : la personne clique sur « Démarrer ».
+- « Pause » fige le timer et met la musique en pause pendant le travail (D4-A) ; « Reprendre » la relance. Le libellé d'une session figée finit par « · timer en pause » (choix du propriétaire : « Pause · session 1 · timer en pause »). La pause survit à un rechargement et se partage entre onglets. Pendant la pause de 15 min, seul le timer est figé. Pas de fin automatique après une longue pause.
 - « Arrêter » met fin au cycle (et coupe la musique si on est en travail). « Se déconnecter » reste cliquable pendant une session : il arrête tout et efface toutes les données, sans mettre Spotify en pause.
 - **Aucun serveur ne stocke les jetons Spotify** (décision du propriétaire, 15 octobre 2026) : trop risqué pour la sécurité dès qu'il y aura plusieurs utilisateurs. La pause de 0:00 repose donc sur le navigateur ; voir ses limites dans la section 2 bis de `PRD.md`.
 - Services de musique : **Spotify uniquement**. Apple Music et Deezer sont hors périmètre pour l'instant (évalués le 14 octobre 2026, voir la section 10 de `PRD.md`). Le contrôle de la musique est au cœur du produit.
@@ -50,7 +51,7 @@ Le propriétaire du dépôt construit sa **première application** et découvre 
 ## Structure
 - `index.html` : la page (connexion, affichage du timer, bouton Démarrer, zone de messages).
 - `css/style.css` : le style.
-- `js/config.js` : réglages publics (Client ID, scopes, durée du timer).
+- `js/config.js` : réglages publics (Client ID, scopes, liste des formules).
 - `js/spotify.js` : connexion OAuth PKCE (conservée 7 jours, multi-onglets), déconnexion, renouvellement du jeton, reprise et pause de la lecture, calcul de l'adresse de retour.
 - `js/storage.js` : stockage du navigateur partagé entre onglets (`localStorage`, avec repli en mémoire si le navigateur le refuse), écoute des changements des autres onglets, verrous entre onglets (gardés quelques secondes après la tâche : mesuré, un onglet peut relire une ancienne valeur juste après l'écriture d'un autre).
 - `js/session.js` : la session en cours (heure de fin) gardée dans le navigateur ; un seul onglet « prend en charge » la fin pour n'envoyer qu'une pause.
@@ -62,11 +63,11 @@ Le propriétaire du dépôt construit sa **première application** et découvre 
 
 ## Design
 - Ambiance : skyblog des années 2000 et lofi. Thème jour (ciel bleu et rose) et thème nuit (mode sombre du système, violet).
-- Le texte est toujours posé sur un fond uni (panneau, bouton, écran LCD), jamais directement sur le décor. Contraste du texte : 7:1 minimum, en clair et en sombre.
-- Page volontairement très simple : un titre, une fenêtre « pomodoro.exe » avec le timer et deux boutons, un pied de page. Pas de texte explicatif en plus (le propriétaire l'a retiré).
+- Le texte est toujours posé sur un fond uni (panneau, bouton, écran LCD), jamais directement sur le décor. Contraste du texte : 7:1 minimum, en clair et en sombre. **Seule exception voulue par le propriétaire : la section « C'est quoi un pomodoro ? » (F13)**, texte posé directement sur le ciel, sans cadre. En clair, violet très foncé (11,6:1 mesuré) avec une ombre rose sur le titre ; en sombre, rose clair #ffa6d8 (7,1:1 au pire), sans ombre. Le rose vif en clair avait été essayé puis abandonné : illisible (1,5:1).
+- Page volontairement simple : un titre, une fenêtre « pomodoro.exe » avec le timer, le choix de formule et les boutons, une courte section « C'est quoi un pomodoro ? » (F13, voulue par le propriétaire le 30 novembre 2026 ; police Georgia italique, papillons et paillettes décoratifs), un pied de page. Pas d'autre texte explicatif (le propriétaire avait retiré le précédent).
 - Boutons : rectangles en relief (arêtes claires en haut à gauche, sombres en bas à droite), pas de bords arrondis ni de pilules.
 - Police : Michroma (style Eurostile / Handel Gothic) pour le titre, les étiquettes et les boutons, auto-hébergée dans `fonts/` (licence OFL, fichier de licence à garder). Texte courant en Verdana/Tahoma. Chiffres du timer en Courier New. Aucune police ni image chargée depuis un site externe.
-- Les décors (étoiles, notes, cœurs, kaomoji) sont en `aria-hidden`. Les « stickers » autour du timer ne recouvrent jamais les chiffres.
+- Les décors (étoiles, notes, cœurs, kaomoji, papillons dessinés en SVG) sont en `aria-hidden`. Les « stickers » autour du timer ne recouvrent jamais les chiffres.
 - Les animations respectent `prefers-reduced-motion` et se coupent avec le bouton « Animations » (classe `calm` sur `<body>`). L'égaliseur ne bouge que pendant que le timer tourne (classe `is-running`).
 - Boutons inactifs : bordure pointillée, pas seulement une couleur différente.
 

@@ -25,7 +25,7 @@ Explication retenue (reproduite avec une horloge simulée, pas avec le vrai Spot
 ## 3. Principes (ne changent pas)
 - Appli web, sans serveur, sans framework : HTML, CSS et JavaScript simples.
 - **Le contrôle de la musique est au cœur du produit** : pas de « mode sans contrôle » où la personne lance sa musique elle-même.
-- Durées fixes (45 minutes de travail, 15 minutes de pause) : pas de réglage par l'utilisateur.
+- Durées : on choisit une **formule toute faite** (25/5, 45/15 ou 50/10), jamais de durées libres. 45/15 est la formule par défaut.
 - Messages en tutoiement. Accessibilité obligatoire sur tout nouvel écran.
 - Aucun secret dans le dépôt ; les jetons ne sont jamais écrits dans un fichier.
 
@@ -74,6 +74,7 @@ Pour chacune : l'**output attendu** (ce que la personne voit ou obtient quand ç
 - **Vérification :** recharger au milieu d'une session ; fermer, attendre la fin, rouvrir.
 
 ### F5. Mettre le timer en pause
+- **Statut : codée le 30 novembre 2026**, avec la décision **D4-A** (confirmée par le propriétaire) : « Pause » fige le temps et met la musique en pause ; « Reprendre » relance la musique. Pendant la pause de 15 minutes, « Pause » fige seulement le timer (Spotify n'est pas touché). Si Spotify refuse de relancer la musique, on reste en pause et on explique pourquoi. Aucune fin automatique après une longue pause (décision du propriétaire). Les autres onglets se figent et reprennent aussi. À essayer en vrai.
 - **Output attendu :** un bouton « Pause » fige le temps restant et devient « Reprendre ». Je reprends exactement où je m'étais arrêtée. L'état de pause survit à un rechargement (F4).
 - **Décision D4 :** A (recommandée) la pause du timer met aussi Spotify en pause, « Reprendre » relance la musique ; B seul le timer s'arrête.
 - **Vérification :** pause puis reprise à plusieurs moments ; pause puis rechargement.
@@ -131,10 +132,17 @@ Trois niveaux, du plus simple au plus complexe (voir la section 7 pour l'évalua
 - **Lien :** la pop-up pourrait porter l'explication de F13.
 - **Complexité :** moyenne. **Pas de décision prise.**
 
-### F13. Explication simple de ce qu'est un pomodoro (idée d'un utilisateur, à évaluer)
-- **Output attendu :** une explication courte et claire de la méthode (travailler 45 minutes, puis 15 minutes de pause, et recommencer), pour quelqu'un qui découvre.
-- **À arbitrer :** le design validé est volontairement très simple et le propriétaire a retiré les textes explicatifs de la page. L'explication serait donc **cachée par défaut** (pop-up de F12, ou un petit lien « C'est quoi un pomodoro ? »), pas affichée en permanence.
-- **Complexité :** faible. **Pas de décision prise.**
+### F13. Explication simple de ce qu'est un pomodoro
+- **Statut : codée le 30 novembre 2026**, avec les choix du propriétaire : public = personnes qui ne connaissent pas la méthode ; définition courte + une phrase sur l'appli (option B) ; section avec titre sous le timer, **sans cadre**, en italique à empattements (Georgia, rien à télécharger), papillons (SVG plats) et paillettes (mêmes caractères flottants que le décor) qui se coupent avec le bouton « Animations ».
+- **Lisibilité (mesurée) :** le rose vif en clair a été essayé puis **abandonné** (illisible sur le ciel, 1,5:1). En clair, le texte est maintenant en violet très foncé, comme le titre de la page (11,6:1), avec l'ombre rose sur le titre de la section seulement ; en sombre, rose clair #ffa6d8 sans ombre (7,1:1 au pire). Toujours une exception à la règle « texte sur fond uni » (voir `CLAUDE.md`), mais qui respecte le contraste de 7:1.
+- **Complexité :** faible. **À essayer en vrai** (surtout la lisibilité en clair, sur téléphone).
+
+### F14. Formules toutes faites (25/5, 45/15, 50/10)
+- **Statut : codée le 30 novembre 2026**, à la demande du propriétaire (« d'abord des formules toutes faites, les plus populaires en 2026 »). Le README a été mis à jour : seules les durées libres restent hors périmètre.
+- **Choix des formules** (recherche du 30 novembre 2026, sources secondaires) : 25/5 est la formule classique et la plus répandue ; 50/10 est la variante longue la plus citée ; 45/15 est celle du propriétaire et reste la formule par défaut. **52/17** (étude de l'appli DeskTime, pas d'une étude scientifique) a été retirée par le propriétaire le 30 novembre 2026 ; 90/20 n'est citée qu'en passant : écartée.
+- **Comportement :** la formule se choisit au repos (boutons radio, utilisables au clavier) et est retenue dans le navigateur. Chaque session enregistre les durées de son cycle : changer de formule n'affecte jamais un cycle en cours (les choix sont grisés pendant une session) et un autre onglet suit le choix. Une session enregistrée avant les formules est lue comme 45/15.
+- **Pas fait (à décider plus tard) :** une longue pause toutes les 4 sessions (méthode classique), durées libres.
+- **À essayer en vrai.**
 
 ## 5. Ordre de réalisation recommandé
 **Prochaine session : commencer par F3 puis F4** (décision du propriétaire, après l'essai réel du 14 octobre).
@@ -152,7 +160,7 @@ Trois niveaux, du plus simple au plus complexe (voir la section 7 pour l'évalua
 12. F11, F12, F13 : idées d'utilisateurs (novembre 2026), à évaluer plus tard ; F13 d'abord si on veut le plus simple.
 
 ## 6. Hors périmètre
-- Durées réglables par l'utilisateur (le README les classe hors périmètre).
+- Durées **libres** (saisie de minutes au choix). Les formules toutes faites, elles, sont livrées (F14).
 - Serveur ou comptes utilisateurs : **aucun serveur ne stocke de jeton** (décision du 15 octobre 2026), donc pas de pause envoyée par un serveur quand l'appli est fermée.
 - Application mobile native.
 - Choix de playlist, **sauf** F7c si elle est retenue.

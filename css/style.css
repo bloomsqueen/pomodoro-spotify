@@ -316,6 +316,95 @@ h1 {
 .sticker-5 { top: 42%;        left: -0.8rem; color: var(--sticker-3); font-size: 1.5rem; }
 .sticker-6 { top: 38%;        right: -0.8rem; color: var(--sticker-1); font-size: 1.5rem; }
 
+/* ---------- Choix de la formule (travail / pause) : boutons radio en relief ---------- */
+
+.formulas {
+  margin: 1.4rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.formulas legend {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  font-family: var(--font-display);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.formula-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.formula {
+  position: relative;
+  display: block;
+}
+
+/* Le vrai bouton radio couvre toute la zone (clavier et lecteurs d'écran), mais reste invisible. */
+.formula input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.formula span {
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink);
+  background: var(--panel);
+  border: 3px solid var(--border);
+  border-radius: 2px;
+}
+
+/* Choisi : plein et en relief (la forme change, pas seulement la couleur) */
+.formula input:checked + span {
+  color: var(--on-color);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 55%), var(--mint);
+  border-color: #ffffff #2a8068 #2a8068 #ffffff;
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+.formula input:focus-visible + span {
+  outline: 4px solid var(--focus);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px var(--border), 0 0 0 9px var(--focus-ring);
+}
+
+/* Grisé pendant une session : bordure pointillée ; la formule du cycle en cours reste reconnaissable (pleine) */
+.formula input:disabled {
+  cursor: not-allowed;
+}
+
+.formula input:disabled:not(:checked) + span {
+  color: var(--disabled-text);
+  background: var(--disabled-bg);
+  border-style: dashed;
+}
+
+.formula input:disabled:checked + span {
+  opacity: 0.85;
+}
+
 /* ---------- Boutons : rectangles en relief, façon badge des années 2000 ---------- */
 
 .buttons {
@@ -440,6 +529,72 @@ footer p {
   border-radius: 2px;
 }
 
+/* ---------- Explication du pomodoro (F13) : texte sans cadre, italique à empattements ----------
+   Exception voulue à la règle « texte sur fond uni » : le texte est posé directement sur le ciel.
+   En clair : violet très foncé (comme le titre de la page), avec une ombre rose sur le titre seulement.
+   En sombre : rose clair, sans ombre. Les deux passent le contraste de 7 : 1 contre le ciel. */
+
+.about {
+  position: relative;
+  max-width: 34rem;
+  margin: 2.25rem auto 0;
+  padding: 0 3.3rem;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-style: italic;
+  color: var(--page-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .about {
+    /* un rose un peu plus clair que celui des boutons : contraste de 7 : 1 sur le violet du ciel */
+    color: #ffa6d8;
+  }
+}
+
+.about h2 {
+  margin: 0 0 0.7rem;
+  text-shadow: 2px 2px 0 var(--shadow); /* l'ombre rose du titre de la page, en clair seulement */
+  font-family: inherit;
+  font-style: italic;
+  font-size: clamp(1.15rem, 5vw, 1.6rem);
+  line-height: 1.3;
+  text-wrap: balance; /* évite une paillette seule sur la dernière ligne */
+}
+
+.about p {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  .about h2 {
+    text-shadow: none;
+  }
+}
+
+/* Paillettes : les mêmes petits caractères flottants que le décor du ciel (classe .deco) */
+.glitter { z-index: 0; }
+.glitter-1 { top: -0.9rem; left: 0.2rem;  font-size: 1.5rem; }
+.glitter-2 { top: 3.4rem;  right: 0.4rem; font-size: 1.3rem; color: #ffd447; }
+.glitter-3 { bottom: -0.6rem; left: 1.1rem; font-size: 1.1rem; color: #7ef0c9; }
+
+/* Papillons : de simples formes plates dessinées en SVG, aux couleurs du décor */
+.butterfly {
+  position: absolute;
+  z-index: 0;
+}
+
+.butterfly-1 { top: 1.6rem;  left: -0.3rem; transform: rotate(-14deg); }
+.butterfly-2 { top: -1.4rem; right: 0.2rem; transform: rotate(12deg) scale(0.8); }
+
+.butterfly .wings {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* ---------- Animations ----------
    Elles ne se lancent que si le système n'a pas demandé de réduire les animations,
    et le bouton « Animations » du pied de page permet de les couper (classe .calm sur <body>). */
@@ -458,6 +613,20 @@ footer p {
     animation: bob 4s ease-in-out infinite;
   }
 
+  /* Papillons : ils flottent et battent des ailes */
+  body:not(.calm) .butterfly {
+    animation: float 7s ease-in-out infinite;
+  }
+
+  body:not(.calm) .butterfly-2 {
+    animation-duration: 9s;
+    animation-delay: -4s;
+  }
+
+  body:not(.calm) .butterfly .wings {
+    animation: flap 0.9s ease-in-out infinite;
+  }
+
   body:not(.calm) .sticker {
     animation: wiggle 3.5s ease-in-out infinite;
   }
@@ -467,19 +636,24 @@ footer p {
   }
 
   /* L'égaliseur ne bouge que pendant une session de travail (la musique joue), pas pendant la pause */
-  body.is-running:not(.is-break):not(.calm) .equalizer i {
+  body.is-running:not(.is-break):not(.is-paused):not(.calm) .equalizer i {
     animation: bounce 0.9s ease-in-out infinite;
   }
 
-  body.is-running:not(.is-break):not(.calm) .equalizer i:nth-child(2) { animation-delay: -0.2s; }
-  body.is-running:not(.is-break):not(.calm) .equalizer i:nth-child(3) { animation-delay: -0.45s; }
-  body.is-running:not(.is-break):not(.calm) .equalizer i:nth-child(4) { animation-delay: -0.1s; }
-  body.is-running:not(.is-break):not(.calm) .equalizer i:nth-child(5) { animation-delay: -0.65s; }
+  body.is-running:not(.is-break):not(.is-paused):not(.calm) .equalizer i:nth-child(2) { animation-delay: -0.2s; }
+  body.is-running:not(.is-break):not(.is-paused):not(.calm) .equalizer i:nth-child(3) { animation-delay: -0.45s; }
+  body.is-running:not(.is-break):not(.is-paused):not(.calm) .equalizer i:nth-child(4) { animation-delay: -0.1s; }
+  body.is-running:not(.is-break):not(.is-paused):not(.calm) .equalizer i:nth-child(5) { animation-delay: -0.65s; }
 }
 
 @keyframes float {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
   50% { transform: translateY(-14px) rotate(6deg); }
+}
+
+@keyframes flap {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.4); }
 }
 
 @keyframes bob {
@@ -512,6 +686,12 @@ footer p {
     width: 100%;
   }
 
+  /* Les trois formules sur une seule ligne */
+  .formula-choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .btn-small {
     width: auto;
   }
@@ -523,6 +703,11 @@ footer p {
 }
 
 @media (forced-colors: active) {
+  .formula input:checked + span {
+    outline: 3px solid Highlight;
+  }
+
+  .formula span,
   .window,
   .lcd,
   .btn,
@@ -532,7 +717,9 @@ footer p {
   }
 
   .sky,
-  .sticker {
+  .sticker,
+  .butterfly,
+  .glitter {
     display: none;
   }
 }
@@ -540,6 +727,8 @@ footer p {
 @media print {
   .sky,
   .sticker,
+  .butterfly,
+  .glitter,
   .skip-link,
   #motion-toggle {
     display: none;

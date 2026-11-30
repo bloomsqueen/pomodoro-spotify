@@ -10,7 +10,7 @@ In love with the pomodoro method but tired of Lofi Playlists? With this tool, us
 - Pause Spotify at the end
 
 ## Out of scope
-- Personalized timer
+- Free custom durations (ready-made formulas are available: 25/5, 45/15, 50/10)
 - Other music tools
 
 ## État du projet

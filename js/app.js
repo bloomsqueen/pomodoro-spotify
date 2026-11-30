@@ -1,7 +1,8 @@
 // Point d'entrée : relie la page (boutons, affichage), le timer et Spotify.
 // Le timer démarre la musique, et la met en pause à la fin.
 
-import { BREAK_DURATION_MINUTES, TIMER_DURATION_MINUTES } from './config.js';
+import { DEFAULT_FORMULA_ID, FORMULAS } from './config.js';
+import { getItem, onChange, setItem } from './storage.js';
 import { createTimer, formatTime } from './timer.js';
 import { playChime, prepareSound, resetTitle, setTitle } from './signal.js';
 import { claimSessionEnd, clearSession, onSessionChange, readSession, saveSession } from './session.js';
@@ -13,13 +14,24 @@ const timerDisplay = document.getElementById('timer-display');
 const phaseLabel = document.getElementById('etiquette-timer');
 const startButton = document.getElementById('start-button');
 const stopButton = document.getElementById('stop-button');
+const pauseButton = document.getElementById('pause-button');
 const connectButton = document.getElementById('connect-button');
 const logoutButton = document.getElementById('logout-button');
 const message = document.getElementById('message');
 
-const durationSeconds = TIMER_DURATION_MINUTES * 60;
-const workMs = durationSeconds * 1000;
-const breakMs = BREAK_DURATION_MINUTES * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const FORMULA_KEY = 'pomodoro_formula';
+const formulaChoices = document.getElementById('formula-choices');
+
+// La formule choisie (travail / pause). Elle ne sert qu'à démarrer un cycle : ensuite chaque session
+// garde les durées du cycle en cours (`workMs`, `restMs`), même si on change de formule entre-temps.
+function loadFormula() {
+  const id = getItem(FORMULA_KEY);
+  return FORMULAS.find((f) => f.id === id) ?? FORMULAS.find((f) => f.id === DEFAULT_FORMULA_ID);
+}
+let formula = loadFormula();
+const durationsOf = (f) => ({ workMs: f.work * MINUTE_MS, restMs: f.rest * MINUTE_MS });
+const workMinutes = (session) => Math.round(session.workMs / MINUTE_MS);
 const PHASE_NAMES = { work: 'Travail', break: 'Pause' };
 const IDLE_LABEL = 'Temps restant';
 
@@ -27,7 +39,7 @@ const IDLE_LABEL = 'Temps restant';
 let currentSession = null;
 
 const timer = createTimer({
-  durationMs: workMs,
+  durationMs: 0, // inutilisé : on donne toujours l'heure de fin à timer.start()
   onTick(remainingSeconds) {
     timerDisplay.textContent = formatTime(remainingSeconds);
     setTitle(remainingSeconds, PHASE_NAMES[currentSession.phase]);
@@ -50,17 +62,24 @@ const formatClock = (time) => new Date(time).toLocaleTimeString('fr-FR', { hour:
 const LATE_AFTER_MS = 10 * 1000; // au-delà, on considère que la page n'a pas pu réagir à l'heure
 // Si la pause a fini il y a plus longtemps que ça (page endormie, ordinateur fermé…), on ne relance pas
 // la musique tout seul : la personne n'est sans doute plus devant l'écran. Elle clique sur « Démarrer ».
-const MAX_AUTO_RESTART_DELAY_MS = breakMs;
+// (Le seuil est la durée de la pause du cycle en cours.)
 
-// La session qui suit la session de travail `round`, ou la nouvelle session de travail qui démarre à `startsAt`.
-const breakSession = (round, endsAt) => ({ phase: 'break', round, durationMs: breakMs, endsAt });
-const workSession = (round, startsAt) => ({ phase: 'work', round, durationMs: workMs, endsAt: startsAt + workMs });
+// La pause qui suit la session de travail `round`, ou la nouvelle session de travail qui démarre à `startsAt`.
+// `durations` : { workMs, restMs } du cycle (une session existante convient).
+const breakSession = (round, endsAt, { workMs, restMs }) => ({ phase: 'break', round, durationMs: restMs, workMs, restMs, endsAt });
+const workSession = (round, startsAt, { workMs, restMs }) => ({ phase: 'work', round, durationMs: workMs, workMs, restMs, endsAt: startsAt + workMs });
 
 // Ce que montre la page pendant une phase (et au repos quand `session` vaut null).
 function showPhase(session) {
+  const paused = session !== null && session.paused === true;
   document.body.classList.toggle('is-break', session !== null && session.phase === 'break');
-  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}` : IDLE_LABEL;
+  document.body.classList.toggle('is-paused', paused);
+  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}${paused ? ' · timer en pause' : ''}` : IDLE_LABEL;
+  pauseButton.textContent = paused ? 'Reprendre' : 'Pause';
 }
+
+// Deux sessions sont « la même » si elles ont la même heure de fin et le même état (en marche ou en pause).
+const sameSession = (a, b) => a.endsAt === b.endsAt && (a.paused === true) === (b.paused === true);
 
 // On affiche une session en cours (démarrée ici, retrouvée après un rechargement, ou venue d'un autre onglet).
 function beginRunning(session) {
@@ -71,15 +90,26 @@ function beginRunning(session) {
   timer.start(session.endsAt);
 }
 
+// On affiche une session en pause : le temps est figé, rien ne se déclenche.
+function beginPaused(session) {
+  timer.stop();
+  currentSession = session;
+  document.body.classList.add('is-running');
+  showPhase(session);
+  const remainingSeconds = Math.ceil(session.remainingMs / 1000);
+  timerDisplay.textContent = formatTime(remainingSeconds);
+  setTitle(remainingSeconds, `${PHASE_NAMES[session.phase]} (timer en pause)`);
+  updateConnectionUi();
+}
+
 // Plus rien ne tourne : on remet la page au repos.
 function goIdle() {
   timer.stop();
   currentSession = null;
   document.body.classList.remove('is-running');
   showPhase(null);
-  timerDisplay.textContent = formatTime(durationSeconds);
   resetTitle();
-  updateConnectionUi();
+  updateConnectionUi(); // remet aussi l'affichage de la formule choisie
 }
 
 // Une phrase honnête sur le résultat d'une commande de pause.
@@ -103,14 +133,14 @@ async function endPhase(session) {
   let next = null;
   let breakAlreadyOver = false; // la session de travail ET la pause qui suit sont déjà finies
   if (session.phase === 'work') {
-    const breakEnd = session.endsAt + breakMs;
-    if (breakEnd > now) next = breakSession(session.round, breakEnd);
+    const breakEnd = session.endsAt + session.restMs;
+    if (breakEnd > now) next = breakSession(session.round, breakEnd, session);
     else {
       breakAlreadyOver = true;
-      if (now - breakEnd <= MAX_AUTO_RESTART_DELAY_MS) next = workSession(session.round + 1, now);
+      if (now - breakEnd <= session.restMs) next = workSession(session.round + 1, now, session);
     }
-  } else if (lateMs <= MAX_AUTO_RESTART_DELAY_MS) {
-    next = workSession(session.round + 1, now);
+  } else if (lateMs <= session.restMs) {
+    next = workSession(session.round + 1, now, session);
   }
 
   if (!(await claimSessionEnd(session.endsAt, next))) {
@@ -147,7 +177,7 @@ async function restartAfterLongAbsence(session, next, lateMs) {
     return;
   }
   // La musique a pu continuer pendant toute la pause : pas de pause inutile, « play » ne fera rien si elle joue.
-  await startWork(next, `${overshoot} Une nouvelle session de ${TIMER_DURATION_MINUTES} min commence maintenant.`);
+  await startWork(next, `${overshoot} Une nouvelle session de ${workMinutes(next)} min commence maintenant.`);
 }
 
 // Fin d'une pause : la session de travail suivante démarre toute seule, avec la musique.
@@ -158,14 +188,14 @@ async function finishBreak(session, next, late, lateMs) {
     return;
   }
   await startWork(next, late
-    ? `Ta pause devait se terminer ${formatAgo(lateMs)}, mais la page n'était pas active : elle a peut-être duré plus longtemps que prévu. Une nouvelle session de ${TIMER_DURATION_MINUTES} min commence maintenant.`
-    : `La pause est finie : c'est reparti pour ${TIMER_DURATION_MINUTES} min.`);
+    ? `Ta pause devait se terminer ${formatAgo(lateMs)}, mais la page n'était pas active : elle a peut-être duré plus longtemps que prévu. Une nouvelle session de ${workMinutes(next)} min commence maintenant.`
+    : `La pause est finie : c'est reparti pour ${workMinutes(next)} min.`);
 }
 
 // Lance la musique puis affiche la session de travail `next`, déjà enregistrée par celui qui a pris la fin en charge.
 // Si Spotify refuse, on s'arrête là et on explique pourquoi (comme au clic sur « Démarrer »).
 async function startWork(next, successMessage) {
-  const result = await resumePlayback(workMs);
+  const result = await resumePlayback(next.workMs);
   if (!result.ok) {
     const stored = readSession();
     if (stored && stored.endsAt === next.endsAt) clearSession();
@@ -189,7 +219,13 @@ async function restoreSession({ fromOtherTab = false } = {}) {
     }
     return;
   }
-  if (currentSession && currentSession.endsAt === session.endsAt) return; // déjà affichée
+  if (currentSession && sameSession(currentSession, session)) return; // déjà affichée
+
+  if (session.paused) {
+    beginPaused(session);
+    message.textContent = fromOtherTab ? 'La session a été mise en pause dans un autre onglet.' : 'Ta session est en pause : appuie sur « Reprendre » quand tu veux.';
+    return;
+  }
 
   const now = Date.now();
   if (session.endsAt - now > session.durationMs + 60 * 1000) {
@@ -272,8 +308,54 @@ function updateConnectionUi() {
   logoutButton.hidden = !loggedIn;
   startButton.disabled = !loggedIn || sessionRunning();
   stopButton.hidden = !sessionRunning();
+  pauseButton.hidden = !sessionRunning();
+  updateFormulaUi();
   wasLoggedIn = loggedIn;
 }
+
+// Les choix de formule : un groupe de boutons radio (clavier : flèches), fabriqué à partir de config.js.
+for (const f of FORMULAS) {
+  const label = document.createElement('label');
+  label.className = 'formula';
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'formula';
+  input.value = f.id;
+  const text = document.createElement('span');
+  text.textContent = `${f.work} / ${f.rest}`;
+  label.append(input, text);
+  formulaChoices.append(label);
+}
+
+// Pendant une session, les choix sont grisés et montrent la formule du cycle en cours. Au repos, ils montrent
+// la formule choisie, et l'affichage (timer, bouton Démarrer) suit.
+function updateFormulaUi() {
+  const running = sessionRunning();
+  const shown = running && currentSession
+    ? FORMULAS.find((f) => f.work * MINUTE_MS === currentSession.workMs && f.rest * MINUTE_MS === currentSession.restMs)
+    : formula;
+  for (const input of formulaChoices.querySelectorAll('input')) {
+    input.checked = shown !== undefined && input.value === shown.id;
+    input.disabled = running;
+  }
+  if (!running) {
+    startButton.textContent = `Démarrer (${formula.work} min)`;
+    timerDisplay.textContent = formatTime(formula.work * 60);
+  }
+}
+
+formulaChoices.addEventListener('change', (event) => {
+  formula = FORMULAS.find((f) => f.id === event.target.value) ?? formula;
+  setItem(FORMULA_KEY, formula.id);
+  updateFormulaUi();
+});
+
+// Un autre onglet a changé de formule : on suit.
+onChange((key) => {
+  if (key !== FORMULA_KEY && key !== null) return;
+  formula = loadFormula();
+  updateFormulaUi();
+});
 
 connectButton.addEventListener('click', () => {
   login();
@@ -296,7 +378,7 @@ startButton.addEventListener('click', async () => {
 
   // Une session tourne déjà (dans un autre onglet, par exemple) : on ne la double pas.
   const existing = readSession();
-  if (existing && existing.endsAt > Date.now()) {
+  if (existing && (existing.paused || existing.endsAt > Date.now())) {
     await restoreSession({ fromOtherTab: true });
     return;
   }
@@ -304,17 +386,67 @@ startButton.addEventListener('click', async () => {
   startButton.disabled = true;
 
   // On lance la musique d'abord : si Spotify refuse, le timer ne démarre pas et on explique pourquoi.
-  const result = await resumePlayback(workMs);
+  const durations = durationsOf(formula);
+  const result = await resumePlayback(durations.workMs);
   if (!result.ok) {
     message.textContent = explainError(result);
     updateConnectionUi();
     return;
   }
 
-  const session = workSession(1, Date.now());
+  const session = workSession(1, Date.now(), durations);
   saveSession(session); // gardée dans le navigateur : la session survit à un rechargement
   beginRunning(session);
 });
+
+// « Pause » fige le temps restant ; « Reprendre » repart de là. Pendant une session de travail, la pause
+// met aussi la musique en pause et « Reprendre » la relance (décision D4-A). Pendant la pause de 15 minutes,
+// on ne touche pas à la musique.
+pauseButton.addEventListener('click', async () => {
+  const session = currentSession;
+  if (!session) return;
+  pauseButton.disabled = true;
+  try {
+    if (session.paused) await resumeSession(session);
+    else await pauseSession(session);
+  } finally {
+    pauseButton.disabled = false;
+  }
+});
+
+async function pauseSession(session) {
+  const remainingMs = session.endsAt - Date.now();
+  if (!timer.isRunning() || remainingMs < 1000) return; // la phase est en train de se terminer : rien à figer
+  timer.stop();
+  const paused = { ...session, paused: true, remainingMs, endsAt: Date.now() + remainingMs };
+  saveSession(paused); // les autres onglets se figent aussi, et un rechargement retrouve la pause
+  beginPaused(paused);
+  if (session.phase === 'work') {
+    const result = await pausePlayback();
+    message.textContent = result.ok
+      ? `Session en pause. ${result.already ? 'Spotify était déjà en pause.' : 'Spotify est en pause.'} Appuie sur « Reprendre » quand tu veux.`
+      : `Session en pause. ${pauseSentence(result)}`;
+  } else {
+    message.textContent = 'La pause est figée. Appuie sur « Reprendre » quand tu veux.';
+  }
+}
+
+async function resumeSession(session) {
+  // Pendant le travail, on relance d'abord la musique : si Spotify refuse, on reste en pause et on explique pourquoi.
+  if (session.phase === 'work') {
+    const result = await resumePlayback(session.remainingMs);
+    if (!result.ok) {
+      message.textContent = `Impossible de reprendre : ${explainError(result)}`;
+      return;
+    }
+  }
+  const resumed = { ...session, endsAt: Date.now() + session.remainingMs };
+  delete resumed.paused;
+  delete resumed.remainingMs;
+  saveSession(resumed);
+  beginRunning(resumed);
+  message.textContent = session.phase === 'work' ? 'C\'est reparti.' : 'La pause reprend.';
+}
 
 // « Arrêter » met fin à l'enchaînement. Si la musique joue (session de travail), on la coupe.
 stopButton.addEventListener('click', async () => {
@@ -339,7 +471,7 @@ const REDIRECT_MESSAGES = {
 for (const gesture of ['pointerdown', 'keydown']) document.addEventListener(gesture, prepareSound, { once: true });
 
 async function init() {
-  timerDisplay.textContent = formatTime(durationSeconds);
+  updateFormulaUi();
 
   // Spotify refuse certaines adresses de retour (localhost, http hors 127.0.0.1) : on explique quoi faire.
   const problem = redirectUriProblem();
