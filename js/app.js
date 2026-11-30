@@ -74,7 +74,7 @@ function showPhase(session) {
   const paused = session !== null && session.paused === true;
   document.body.classList.toggle('is-break', session !== null && session.phase === 'break');
   document.body.classList.toggle('is-paused', paused);
-  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}${paused ? ' · timer arrêté' : ''}` : IDLE_LABEL;
+  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}${paused ? ' · timer en pause' : ''}` : IDLE_LABEL;
   pauseButton.textContent = paused ? 'Reprendre' : 'Pause';
 }
 
@@ -98,7 +98,7 @@ function beginPaused(session) {
   showPhase(session);
   const remainingSeconds = Math.ceil(session.remainingMs / 1000);
   timerDisplay.textContent = formatTime(remainingSeconds);
-  setTitle(remainingSeconds, `${PHASE_NAMES[session.phase]} (timer arrêté)`);
+  setTitle(remainingSeconds, `${PHASE_NAMES[session.phase]} (timer en pause)`);
   updateConnectionUi();
 }
 

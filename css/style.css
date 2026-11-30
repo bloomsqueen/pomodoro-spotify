@@ -529,6 +529,67 @@ footer p {
   border-radius: 2px;
 }
 
+/* ---------- Explication du pomodoro (F13) : texte sans cadre, rose, italique à empattements ----------
+   Exception voulue à la règle « texte sur fond uni » : en clair, le texte rose est entouré d'un fin contour
+   très foncé (contraste du rose sur ce contour : plus de 7 : 1) ; en sombre, le rose clair se lit sans ombre. */
+
+.about {
+  position: relative;
+  max-width: 34rem;
+  margin: 2.25rem auto 0;
+  padding: 0 3.3rem;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-style: italic;
+  color: var(--pink);
+  text-shadow:
+    1px 0 0 var(--on-color), -1px 0 0 var(--on-color), 0 1px 0 var(--on-color), 0 -1px 0 var(--on-color),
+    1px 1px 0 var(--on-color), -1px -1px 0 var(--on-color), 1px -1px 0 var(--on-color), -1px 1px 0 var(--on-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  .about {
+    /* un rose un peu plus clair que celui des boutons : contraste de 7 : 1 sur le violet du ciel */
+    color: #ffa6d8;
+    text-shadow: none;
+  }
+}
+
+.about h2 {
+  margin: 0 0 0.7rem;
+  font-family: inherit;
+  font-style: italic;
+  font-size: clamp(1.3rem, 5.5vw, 1.7rem);
+  line-height: 1.3;
+}
+
+.about p {
+  margin: 0 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* Paillettes : les mêmes petits caractères flottants que le décor du ciel (classe .deco) */
+.glitter { z-index: 0; }
+.glitter-1 { top: -0.9rem; left: 0.2rem;  font-size: 1.5rem; }
+.glitter-2 { top: 3.4rem;  right: 0.4rem; font-size: 1.3rem; color: #ffd447; }
+.glitter-3 { bottom: -0.6rem; left: 1.1rem; font-size: 1.1rem; color: #7ef0c9; }
+
+/* Papillons : de simples formes plates dessinées en SVG, aux couleurs du décor */
+.butterfly {
+  position: absolute;
+  z-index: 0;
+}
+
+.butterfly-1 { top: 1.6rem;  left: -0.3rem; transform: rotate(-14deg); }
+.butterfly-2 { top: -1.4rem; right: 0.2rem; transform: rotate(12deg) scale(0.8); }
+
+.butterfly .wings {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* ---------- Animations ----------
    Elles ne se lancent que si le système n'a pas demandé de réduire les animations,
    et le bouton « Animations » du pied de page permet de les couper (classe .calm sur <body>). */
@@ -545,6 +606,20 @@ footer p {
 
   body:not(.calm) h1 {
     animation: bob 4s ease-in-out infinite;
+  }
+
+  /* Papillons : ils flottent et battent des ailes */
+  body:not(.calm) .butterfly {
+    animation: float 7s ease-in-out infinite;
+  }
+
+  body:not(.calm) .butterfly-2 {
+    animation-duration: 9s;
+    animation-delay: -4s;
+  }
+
+  body:not(.calm) .butterfly .wings {
+    animation: flap 0.9s ease-in-out infinite;
   }
 
   body:not(.calm) .sticker {
@@ -569,6 +644,11 @@ footer p {
 @keyframes float {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
   50% { transform: translateY(-14px) rotate(6deg); }
+}
+
+@keyframes flap {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.4); }
 }
 
 @keyframes bob {
@@ -601,10 +681,10 @@ footer p {
     width: 100%;
   }
 
-  /* Les quatre formules en 2 x 2, plutôt que 3 + 1 */
+  /* Les trois formules sur une seule ligne */
   .formula-choices {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .btn-small {
@@ -632,7 +712,9 @@ footer p {
   }
 
   .sky,
-  .sticker {
+  .sticker,
+  .butterfly,
+  .glitter {
     display: none;
   }
 }
@@ -640,6 +722,8 @@ footer p {
 @media print {
   .sky,
   .sticker,
+  .butterfly,
+  .glitter,
   .skip-link,
   #motion-toggle {
     display: none;

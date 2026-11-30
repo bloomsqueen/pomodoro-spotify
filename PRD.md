@@ -132,10 +132,10 @@ Trois niveaux, du plus simple au plus complexe (voir la section 7 pour l'évalua
 - **Lien :** la pop-up pourrait porter l'explication de F13.
 - **Complexité :** moyenne. **Pas de décision prise.**
 
-### F13. Explication simple de ce qu'est un pomodoro (idée d'un utilisateur, à évaluer)
-- **Output attendu :** une explication courte et claire de la méthode (travailler 45 minutes, puis 15 minutes de pause, et recommencer), pour quelqu'un qui découvre.
-- **À arbitrer :** le design validé est volontairement très simple et le propriétaire a retiré les textes explicatifs de la page. L'explication serait donc **cachée par défaut** (pop-up de F12, ou un petit lien « C'est quoi un pomodoro ? »), pas affichée en permanence.
-- **Complexité :** faible. **Pas de décision prise.**
+### F13. Explication simple de ce qu'est un pomodoro
+- **Statut : codée le 30 novembre 2026**, avec les choix du propriétaire : public = personnes qui ne connaissent pas la méthode ; définition courte + une phrase sur l'appli (option B) ; section avec titre sous le timer, **sans cadre**, texte rose vif, en italique à empattements (Georgia, rien à télécharger), papillons (SVG plats) et paillettes (mêmes caractères flottants que le décor) qui se coupent avec le bouton « Animations ».
+- **Lisibilité (mesurée) :** en sombre, rose clair #ffa6d8 sans ombre, contraste de 7:1 environ sur le violet du ciel. En clair, le rose est entouré d'un fin contour très foncé (rose / contour : 7,7:1), mais le texte ne mesure que 1,5:1 contre le ciel : c'est le contour qui le rend lisible. C'est une exception assumée à la règle « texte sur fond uni » (voir `CLAUDE.md`). Si la lecture est pénible à l'usage, l'option de repli est un fond uni très discret derrière le texte.
+- **Complexité :** faible. **À essayer en vrai** (surtout la lisibilité en clair, sur téléphone).
 
 ### F14. Formules toutes faites (25/5, 45/15, 50/10)
 - **Statut : codée le 30 novembre 2026**, à la demande du propriétaire (« d'abord des formules toutes faites, les plus populaires en 2026 »). Le README a été mis à jour : seules les durées libres restent hors périmètre.
