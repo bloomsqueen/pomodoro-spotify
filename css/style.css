@@ -451,6 +451,18 @@ h1 {
   --btn-lo: #9a7800;
 }
 
+.btn .icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.55em;
+  vertical-align: -0.14em;
+  fill: currentColor; /* même couleur que le texte du bouton, y compris grisé */
+}
+
+.btn .icon[hidden] {
+  display: none;
+}
+
 .btn:hover:not(:disabled) {
   filter: brightness(1.06);
 }

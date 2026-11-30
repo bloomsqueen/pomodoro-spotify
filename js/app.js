@@ -15,6 +15,8 @@ const phaseLabel = document.getElementById('etiquette-timer');
 const startButton = document.getElementById('start-button');
 const stopButton = document.getElementById('stop-button');
 const pauseButton = document.getElementById('pause-button');
+const pauseLabel = document.getElementById('pause-label');
+const startLabel = document.getElementById('start-label');
 const connectButton = document.getElementById('connect-button');
 const logoutButton = document.getElementById('logout-button');
 const message = document.getElementById('message');
@@ -75,7 +77,10 @@ function showPhase(session) {
   document.body.classList.toggle('is-break', session !== null && session.phase === 'break');
   document.body.classList.toggle('is-paused', paused);
   phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}${paused ? ' · timer en pause' : ''}` : IDLE_LABEL;
-  pauseButton.textContent = paused ? 'Reprendre' : 'Pause';
+  pauseLabel.textContent = paused ? 'Reprendre le timer' : 'Pause du timer';
+  // Deux barres, ou flèche « play » quand c'est figé. (toggleAttribute : la propriété `hidden` n'existe pas sur un SVG.)
+  pauseButton.querySelector('.icon-pause').toggleAttribute('hidden', paused);
+  pauseButton.querySelector('.icon-play').toggleAttribute('hidden', !paused);
 }
 
 // Deux sessions sont « la même » si elles ont la même heure de fin et le même état (en marche ou en pause).
@@ -223,7 +228,7 @@ async function restoreSession({ fromOtherTab = false } = {}) {
 
   if (session.paused) {
     beginPaused(session);
-    message.textContent = fromOtherTab ? 'La session a été mise en pause dans un autre onglet.' : 'Ta session est en pause : appuie sur « Reprendre » quand tu veux.';
+    message.textContent = fromOtherTab ? 'La session a été mise en pause dans un autre onglet.' : 'Ta session est en pause : appuie sur « Reprendre le timer » quand tu veux.';
     return;
   }
 
@@ -307,6 +312,7 @@ function updateConnectionUi() {
   connectButton.hidden = loggedIn;
   logoutButton.hidden = !loggedIn;
   startButton.disabled = !loggedIn || sessionRunning();
+  startButton.hidden = sessionRunning(); // pendant une session, « Reprendre le timer » est le seul bouton « play »
   stopButton.hidden = !sessionRunning();
   pauseButton.hidden = !sessionRunning();
   updateFormulaUi();
@@ -339,7 +345,7 @@ function updateFormulaUi() {
     input.disabled = running;
   }
   if (!running) {
-    startButton.textContent = `Démarrer (${formula.work} min)`;
+    startLabel.textContent = `Démarrer (${formula.work} min)`;
     timerDisplay.textContent = formatTime(formula.work * 60);
   }
 }
@@ -399,7 +405,7 @@ startButton.addEventListener('click', async () => {
   beginRunning(session);
 });
 
-// « Pause » fige le temps restant ; « Reprendre » repart de là. Pendant une session de travail, la pause
+// « Pause du timer » fige le temps restant ; « Reprendre le timer » repart de là. Pendant une session de travail, la pause
 // met aussi la musique en pause et « Reprendre » la relance (décision D4-A). Pendant la pause de 15 minutes,
 // on ne touche pas à la musique.
 pauseButton.addEventListener('click', async () => {
@@ -424,10 +430,10 @@ async function pauseSession(session) {
   if (session.phase === 'work') {
     const result = await pausePlayback();
     message.textContent = result.ok
-      ? `Session en pause. ${result.already ? 'Spotify était déjà en pause.' : 'Spotify est en pause.'} Appuie sur « Reprendre » quand tu veux.`
+      ? `Session en pause. ${result.already ? 'Spotify était déjà en pause.' : 'Spotify est en pause.'} Appuie sur « Reprendre le timer » quand tu veux.`
       : `Session en pause. ${pauseSentence(result)}`;
   } else {
-    message.textContent = 'La pause est figée. Appuie sur « Reprendre » quand tu veux.';
+    message.textContent = 'La pause est figée. Appuie sur « Reprendre le timer » quand tu veux.';
   }
 }
 
