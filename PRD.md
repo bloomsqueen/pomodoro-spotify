@@ -25,7 +25,7 @@ Explication retenue (reproduite avec une horloge simulée, pas avec le vrai Spot
 ## 3. Principes (ne changent pas)
 - Appli web, sans serveur, sans framework : HTML, CSS et JavaScript simples.
 - **Le contrôle de la musique est au cœur du produit** : pas de « mode sans contrôle » où la personne lance sa musique elle-même.
-- Durées : on choisit une **formule toute faite** (25/5, 45/15, 50/10 ou 52/17), jamais de durées libres. 45/15 est la formule par défaut.
+- Durées : on choisit une **formule toute faite** (25/5, 45/15 ou 50/10), jamais de durées libres. 45/15 est la formule par défaut.
 - Messages en tutoiement. Accessibilité obligatoire sur tout nouvel écran.
 - Aucun secret dans le dépôt ; les jetons ne sont jamais écrits dans un fichier.
 
@@ -137,9 +137,9 @@ Trois niveaux, du plus simple au plus complexe (voir la section 7 pour l'évalua
 - **À arbitrer :** le design validé est volontairement très simple et le propriétaire a retiré les textes explicatifs de la page. L'explication serait donc **cachée par défaut** (pop-up de F12, ou un petit lien « C'est quoi un pomodoro ? »), pas affichée en permanence.
 - **Complexité :** faible. **Pas de décision prise.**
 
-### F14. Formules toutes faites (25/5, 45/15, 50/10, 52/17)
+### F14. Formules toutes faites (25/5, 45/15, 50/10)
 - **Statut : codée le 30 novembre 2026**, à la demande du propriétaire (« d'abord des formules toutes faites, les plus populaires en 2026 »). Le README a été mis à jour : seules les durées libres restent hors périmètre.
-- **Choix des formules** (recherche du 30 novembre 2026, sources secondaires) : 25/5 est la formule classique et la plus répandue ; 50/10 et 52/17 sont les variantes les plus citées (52/17 vient d'une étude de l'appli DeskTime, pas d'une étude scientifique) ; 45/15 est celle du propriétaire et reste la formule par défaut. 90/20 n'est citée qu'en passant : écartée.
+- **Choix des formules** (recherche du 30 novembre 2026, sources secondaires) : 25/5 est la formule classique et la plus répandue ; 50/10 est la variante longue la plus citée ; 45/15 est celle du propriétaire et reste la formule par défaut. **52/17** (étude de l'appli DeskTime, pas d'une étude scientifique) a été retirée par le propriétaire le 30 novembre 2026 ; 90/20 n'est citée qu'en passant : écartée.
 - **Comportement :** la formule se choisit au repos (boutons radio, utilisables au clavier) et est retenue dans le navigateur. Chaque session enregistre les durées de son cycle : changer de formule n'affecte jamais un cycle en cours (les choix sont grisés pendant une session) et un autre onglet suit le choix. Une session enregistrée avant les formules est lue comme 45/15.
 - **Pas fait (à décider plus tard) :** une longue pause toutes les 4 sessions (méthode classique), durées libres.
 - **À essayer en vrai.**
