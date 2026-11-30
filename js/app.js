@@ -13,6 +13,7 @@ const timerDisplay = document.getElementById('timer-display');
 const phaseLabel = document.getElementById('etiquette-timer');
 const startButton = document.getElementById('start-button');
 const stopButton = document.getElementById('stop-button');
+const pauseButton = document.getElementById('pause-button');
 const connectButton = document.getElementById('connect-button');
 const logoutButton = document.getElementById('logout-button');
 const message = document.getElementById('message');
@@ -58,9 +59,15 @@ const workSession = (round, startsAt) => ({ phase: 'work', round, durationMs: wo
 
 // Ce que montre la page pendant une phase (et au repos quand `session` vaut null).
 function showPhase(session) {
+  const paused = session !== null && session.paused === true;
   document.body.classList.toggle('is-break', session !== null && session.phase === 'break');
-  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}` : IDLE_LABEL;
+  document.body.classList.toggle('is-paused', paused);
+  phaseLabel.textContent = session ? `${PHASE_NAMES[session.phase]} · session ${session.round}${paused ? ' · en pause' : ''}` : IDLE_LABEL;
+  pauseButton.textContent = paused ? 'Reprendre' : 'Pause';
 }
+
+// Deux sessions sont « la même » si elles ont la même heure de fin et le même état (en marche ou en pause).
+const sameSession = (a, b) => a.endsAt === b.endsAt && (a.paused === true) === (b.paused === true);
 
 // On affiche une session en cours (démarrée ici, retrouvée après un rechargement, ou venue d'un autre onglet).
 function beginRunning(session) {
@@ -69,6 +76,18 @@ function beginRunning(session) {
   showPhase(session);
   updateConnectionUi();
   timer.start(session.endsAt);
+}
+
+// On affiche une session en pause : le temps est figé, rien ne se déclenche.
+function beginPaused(session) {
+  timer.stop();
+  currentSession = session;
+  document.body.classList.add('is-running');
+  showPhase(session);
+  const remainingSeconds = Math.ceil(session.remainingMs / 1000);
+  timerDisplay.textContent = formatTime(remainingSeconds);
+  setTitle(remainingSeconds, `${PHASE_NAMES[session.phase]} (en pause)`);
+  updateConnectionUi();
 }
 
 // Plus rien ne tourne : on remet la page au repos.
@@ -189,7 +208,13 @@ async function restoreSession({ fromOtherTab = false } = {}) {
     }
     return;
   }
-  if (currentSession && currentSession.endsAt === session.endsAt) return; // déjà affichée
+  if (currentSession && sameSession(currentSession, session)) return; // déjà affichée
+
+  if (session.paused) {
+    beginPaused(session);
+    message.textContent = fromOtherTab ? 'La session a été mise en pause dans un autre onglet.' : 'Ta session est en pause : appuie sur « Reprendre » quand tu veux.';
+    return;
+  }
 
   const now = Date.now();
   if (session.endsAt - now > session.durationMs + 60 * 1000) {
@@ -272,6 +297,7 @@ function updateConnectionUi() {
   logoutButton.hidden = !loggedIn;
   startButton.disabled = !loggedIn || sessionRunning();
   stopButton.hidden = !sessionRunning();
+  pauseButton.hidden = !sessionRunning();
   wasLoggedIn = loggedIn;
 }
 
@@ -296,7 +322,7 @@ startButton.addEventListener('click', async () => {
 
   // Une session tourne déjà (dans un autre onglet, par exemple) : on ne la double pas.
   const existing = readSession();
-  if (existing && existing.endsAt > Date.now()) {
+  if (existing && (existing.paused || existing.endsAt > Date.now())) {
     await restoreSession({ fromOtherTab: true });
     return;
   }
@@ -315,6 +341,55 @@ startButton.addEventListener('click', async () => {
   saveSession(session); // gardée dans le navigateur : la session survit à un rechargement
   beginRunning(session);
 });
+
+// « Pause » fige le temps restant ; « Reprendre » repart de là. Pendant une session de travail, la pause
+// met aussi la musique en pause et « Reprendre » la relance (décision D4-A). Pendant la pause de 15 minutes,
+// on ne touche pas à la musique.
+pauseButton.addEventListener('click', async () => {
+  const session = currentSession;
+  if (!session) return;
+  pauseButton.disabled = true;
+  try {
+    if (session.paused) await resumeSession(session);
+    else await pauseSession(session);
+  } finally {
+    pauseButton.disabled = false;
+  }
+});
+
+async function pauseSession(session) {
+  const remainingMs = session.endsAt - Date.now();
+  if (!timer.isRunning() || remainingMs < 1000) return; // la phase est en train de se terminer : rien à figer
+  timer.stop();
+  const paused = { ...session, paused: true, remainingMs, endsAt: Date.now() + remainingMs };
+  saveSession(paused); // les autres onglets se figent aussi, et un rechargement retrouve la pause
+  beginPaused(paused);
+  if (session.phase === 'work') {
+    const result = await pausePlayback();
+    message.textContent = result.ok
+      ? `Session en pause. ${result.already ? 'Spotify était déjà en pause.' : 'Spotify est en pause.'} Appuie sur « Reprendre » quand tu veux.`
+      : `Session en pause. ${pauseSentence(result)}`;
+  } else {
+    message.textContent = 'La pause est figée. Appuie sur « Reprendre » quand tu veux.';
+  }
+}
+
+async function resumeSession(session) {
+  // Pendant le travail, on relance d'abord la musique : si Spotify refuse, on reste en pause et on explique pourquoi.
+  if (session.phase === 'work') {
+    const result = await resumePlayback(session.remainingMs);
+    if (!result.ok) {
+      message.textContent = `Impossible de reprendre : ${explainError(result)}`;
+      return;
+    }
+  }
+  const resumed = { ...session, endsAt: Date.now() + session.remainingMs };
+  delete resumed.paused;
+  delete resumed.remainingMs;
+  saveSession(resumed);
+  beginRunning(resumed);
+  message.textContent = session.phase === 'work' ? 'C\'est reparti.' : 'La pause reprend.';
+}
 
 // « Arrêter » met fin à l'enchaînement. Si la musique joue (session de travail), on la coupe.
 stopButton.addEventListener('click', async () => {

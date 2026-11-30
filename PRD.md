@@ -74,6 +74,7 @@ Pour chacune : l'**output attendu** (ce que la personne voit ou obtient quand ç
 - **Vérification :** recharger au milieu d'une session ; fermer, attendre la fin, rouvrir.
 
 ### F5. Mettre le timer en pause
+- **Statut : codée le 30 novembre 2026**, avec la décision **D4-A** (confirmée par le propriétaire) : « Pause » fige le temps et met la musique en pause ; « Reprendre » relance la musique. Pendant la pause de 15 minutes, « Pause » fige seulement le timer (Spotify n'est pas touché). Si Spotify refuse de relancer la musique, on reste en pause et on explique pourquoi. Aucune fin automatique après une longue pause (décision du propriétaire). Les autres onglets se figent et reprennent aussi. À essayer en vrai.
 - **Output attendu :** un bouton « Pause » fige le temps restant et devient « Reprendre ». Je reprends exactement où je m'étais arrêtée. L'état de pause survit à un rechargement (F4).
 - **Décision D4 :** A (recommandée) la pause du timer met aussi Spotify en pause, « Reprendre » relance la musique ; B seul le timer s'arrête.
 - **Vérification :** pause puis reprise à plusieurs moments ; pause puis rechargement.

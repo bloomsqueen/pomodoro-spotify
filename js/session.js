@@ -8,11 +8,15 @@ const KEY_SESSION = 'pomodoro_session';
 
 const PHASES = ['work', 'break'];
 
-export function saveSession({ endsAt, durationMs, phase = 'work', round = 1 }) {
-  setItem(KEY_SESSION, JSON.stringify({ endsAt, durationMs, phase, round }));
+// Une session en pause (`paused: true`) garde le temps qu'il lui reste dans `remainingMs` : son heure de fin
+// ne veut alors plus rien dire, elle sera recalculée à la reprise.
+export function saveSession({ endsAt, durationMs, phase = 'work', round = 1, paused = false, remainingMs }) {
+  const session = { endsAt, durationMs, phase, round };
+  if (paused) Object.assign(session, { paused: true, remainingMs });
+  setItem(KEY_SESSION, JSON.stringify(session));
 }
 
-// Renvoie { endsAt, durationMs, phase, round } ou null s'il n'y a pas de session (ou si la valeur gardée est abîmée).
+// Renvoie { endsAt, durationMs, phase, round } (plus { paused: true, remainingMs } si elle est en pause) ou null s'il n'y a pas de session (ou si la valeur gardée est abîmée).
 export function readSession() {
   const raw = getItem(KEY_SESSION);
   if (raw === null) return null;
@@ -26,12 +30,15 @@ export function readSession() {
   // Une session enregistrée avant l'arrivée des pauses n'a ni phase ni numéro : c'est une session de travail n°1.
   const valid = session && Number.isFinite(session.endsAt) && Number.isFinite(session.durationMs) && session.durationMs > 0
     && (session.phase === undefined || PHASES.includes(session.phase))
-    && (session.round === undefined || (Number.isInteger(session.round) && session.round >= 1));
+    && (session.round === undefined || (Number.isInteger(session.round) && session.round >= 1))
+    && (session.paused === undefined || (session.paused === true && Number.isFinite(session.remainingMs) && session.remainingMs >= 0));
   if (!valid) {
     removeItem(KEY_SESSION); // valeur abîmée : on l'oublie
     return null;
   }
-  return { endsAt: session.endsAt, durationMs: session.durationMs, phase: session.phase ?? 'work', round: session.round ?? 1 };
+  const normalized = { endsAt: session.endsAt, durationMs: session.durationMs, phase: session.phase ?? 'work', round: session.round ?? 1 };
+  if (session.paused) Object.assign(normalized, { paused: true, remainingMs: session.remainingMs });
+  return normalized;
 }
 
 export function clearSession() {
