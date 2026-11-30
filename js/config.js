@@ -13,5 +13,14 @@ export const SPOTIFY_SCOPES = [
   'user-modify-playback-state',
 ];
 
-export const TIMER_DURATION_MINUTES = 45; // durée fixe d'une session de travail
-export const BREAK_DURATION_MINUTES = 15; // durée fixe de la pause qui suit
+// Les formules toutes faites (minutes de travail / minutes de pause). Pas de durées libres : une liste courte
+// évite les valeurs absurdes et reste simple. 25/5 est la formule classique du pomodoro, 50/10 et 52/17 sont
+// les variantes les plus citées (la 52/17 vient d'une étude de l'appli DeskTime, pas d'une étude scientifique).
+// 45/15 est celle du propriétaire : c'est la formule choisie au départ.
+export const FORMULAS = [
+  { id: '25-5', work: 25, rest: 5 },
+  { id: '45-15', work: 45, rest: 15 },
+  { id: '50-10', work: 50, rest: 10 },
+  { id: '52-17', work: 52, rest: 17 },
+];
+export const DEFAULT_FORMULA_ID = '45-15';

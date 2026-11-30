@@ -14,11 +14,11 @@ Le propriétaire du dépôt construit sa **première application** et découvre 
 
 ## Périmètre (voir README)
 - MVP : connexion Spotify, timer de 45 minutes, pause de Spotify à la fin.
-- Hors périmètre : timer personnalisable, autres outils musicaux.
+- Hors périmètre : durées libres (les formules toutes faites sont livrées), autres outils musicaux.
 
 ## Décisions prises
 - Type d'application : **appli web sans backend**.
-- Déroulé (décisions D1, D2, D5, D6, D7 du propriétaire, 15 octobre 2026) : un cycle de **45 minutes de travail puis 15 minutes de pause**, sans réglage. La musique démarre avec le travail et se coupe à la pause (D5-A) ; elle repart seule à la fin de la pause (D6-A) ; le cycle continue jusqu'à « Arrêter » (D7-A). Avant chaque commande, l'appli lit l'état de Spotify (D1-A) : pas de « play » si ça joue déjà, pas de « pause » si c'est déjà en pause ; un refus 403 « Restriction violated » est traité comme « déjà dans l'état demandé ». Titre de l'onglet « 12:34 · Travail » et carillon à chaque fin de phase, pas de notification du navigateur (D2-A).
+- Déroulé (décisions D1, D2, D5, D6, D7 du propriétaire, 15 octobre 2026) : un cycle de **travail puis pause** (formule toute faite au choix : 25/5, **45/15 par défaut**, 50/10 ou 52/17, jamais de durées libres ; chaque session garde les durées de son cycle). La musique démarre avec le travail et se coupe à la pause (D5-A) ; elle repart seule à la fin de la pause (D6-A) ; le cycle continue jusqu'à « Arrêter » (D7-A). Avant chaque commande, l'appli lit l'état de Spotify (D1-A) : pas de « play » si ça joue déjà, pas de « pause » si c'est déjà en pause ; un refus 403 « Restriction violated » est traité comme « déjà dans l'état demandé ». Titre de l'onglet « 12:34 · Travail » et carillon à chaque fin de phase, pas de notification du navigateur (D2-A).
 - Onglet endormi : si une phase est finie quand la page revient, la suite est traitée tout de suite avec un message honnête (« ta pause a peut-être duré plus longtemps que prévu »). Si la pause a fini il y a plus de 15 minutes, la musique n'est PAS relancée toute seule : la personne clique sur « Démarrer ».
 - « Pause » fige le timer et met la musique en pause pendant le travail (D4-A) ; « Reprendre » la relance. La pause survit à un rechargement et se partage entre onglets. Pendant la pause de 15 min, seul le timer est figé. Pas de fin automatique après une longue pause.
 - « Arrêter » met fin au cycle (et coupe la musique si on est en travail). « Se déconnecter » reste cliquable pendant une session : il arrête tout et efface toutes les données, sans mettre Spotify en pause.
@@ -51,7 +51,7 @@ Le propriétaire du dépôt construit sa **première application** et découvre 
 ## Structure
 - `index.html` : la page (connexion, affichage du timer, bouton Démarrer, zone de messages).
 - `css/style.css` : le style.
-- `js/config.js` : réglages publics (Client ID, scopes, durée du timer).
+- `js/config.js` : réglages publics (Client ID, scopes, liste des formules).
 - `js/spotify.js` : connexion OAuth PKCE (conservée 7 jours, multi-onglets), déconnexion, renouvellement du jeton, reprise et pause de la lecture, calcul de l'adresse de retour.
 - `js/storage.js` : stockage du navigateur partagé entre onglets (`localStorage`, avec repli en mémoire si le navigateur le refuse), écoute des changements des autres onglets, verrous entre onglets (gardés quelques secondes après la tâche : mesuré, un onglet peut relire une ancienne valeur juste après l'écriture d'un autre).
 - `js/session.js` : la session en cours (heure de fin) gardée dans le navigateur ; un seul onglet « prend en charge » la fin pour n'envoyer qu'une pause.
